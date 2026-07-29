@@ -364,7 +364,7 @@ foreach ($Folder in $RequiredFolders) {
 
 
 # Import Intune PS module
-$RequiredModules = "Az.Accounts", "Az.Storage", "Az.Resources", "HP.ClientManagement", "BitsTransfer", "HP.Softpaq"
+$RequiredModules = "Az.Accounts", "Az.Storage", "Az.Resources", "HP.Private", "HP.ClientManagement", "BitsTransfer", "HP.Softpaq"
 Write-LogEntry -Value "- Checking for preinstalled PS modules" -Severity 1 -WriteOutput
 $AvailableModules = Get-Module -ListAvailable
 foreach ($Module in $RequiredModules) {
@@ -1205,7 +1205,7 @@ function Show-MainForm_psf
 			}
 			
 			# Check for Internet Explorer .NET Components
-			if ((Test-Path -Path (Join-Path -Path "${env:ProgramFiles(x86)}" -ChildPath "Microsoft.NET\Primary Interop Assemblies\Microsoft.mshtml.dll")) -eq $false) {
+			if ((Test-Path -Path (Join-Path -Path "${env:ProgramFiles(x86)}" -ChildPath "Microsoft.NET\Primary Interop Assemblies\Microsoft.mshtml.dll")) -eq $false -and (Test-Path -Path (Join-Path $(Get-ScriptDirectory) -ChildPath "Microsoft.mshtml.dll")) -eq $false) {
 				global:Write-LogEntry -Value "======== COMPATIBILITY ISSUE DETECTED ========" -Severity 3
 				global:Write-ErrorOutput -Message "Error: Required .Net Internet Explorer components missing. Lenovo downloads disabled." -Severity 3
 				global:Write-LogEntry -Value "Visual Studio isolated shell components can be downloaded from - https://visualstudio.microsoft.com/vs/older-downloads/isolated-shell/" -Severity 3
@@ -15244,12 +15244,12 @@ AABJRU5ErkJgggs='))
 	function Find-LenovoBIOS {
 		param (
 			[Parameter(Mandatory = $true)]
-			[string]$ModelType
+			[string]$ModelType,
+			[string]$OS = "11"
 		)
 		
 		Set-Location -Path $global:TempDirectory
 		# Download Lenovo Model Details XML
-		$OS = "10"
 		
 		try {
 			if ($global:ProxySettingsSet -eq $true) {
