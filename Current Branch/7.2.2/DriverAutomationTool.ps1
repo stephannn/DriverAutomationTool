@@ -42,6 +42,7 @@ param (
 	and HP drives packages up to date. The script reads the Dell, Lenovo and HP
 	SCCM driver pack site for models you have specified and then downloads
 	the corresponding latest driver packs and BIOS updates.
+	Download Modules from: https://www.hp.com/us-en/solutions/client-management-solutions/download.html
 .NOTES
     FileName:    DriverDownloadTool.ps1
 	Blog: 		 https://www.scconfigmgr.com
@@ -158,6 +159,28 @@ $global:NoXMLOutput = $NoXMLOutput
 $global:RunSilent = $RunSilent
 $global:OptionLocked = $OptionLocked
 $global:IntuneOnly = $IntuneOnly
+
+# Windows OS Versions and Build Numbers (single source of truth for OS dropdowns, build lookup table, and version actions)
+$global:WindowsVersions = @(
+	@{ OS = 'Windows 11'; Version = '26H2'; Build = '10.0.26300' }
+	@{ OS = 'Windows 11'; Version = '25H2'; Build = '10.0.26200' }
+	@{ OS = 'Windows 11'; Version = '24H2'; Build = '10.0.26100' }
+	@{ OS = 'Windows 11'; Version = '23H2'; Build = '10.0.22631' }
+	@{ OS = 'Windows 11'; Version = '22H2'; Build = '10.0.22621' }
+	@{ OS = 'Windows 11'; Version = '21H2'; Build = '10.0.22000' }
+	@{ OS = 'Windows 10'; Version = '22H2'; Build = '10.0.19045.1'; HPVersion = '10.0.2009' }
+	@{ OS = 'Windows 10'; Version = '21H2'; Build = '10.0.19044.1' }
+	@{ OS = 'Windows 10'; Version = '21H1'; Build = '10.0.19043.1'; HPVersion = '10.0.2009' }
+	@{ OS = 'Windows 10'; Version = '20H2'; Build = '10.0.19042.1'; HPVersion = '10.0.2009'; Aliases = @('2009') }
+	@{ OS = 'Windows 10'; Version = '2004'; Build = '10.0.19041.1' }
+	@{ OS = 'Windows 10'; Version = '1909'; Build = '10.0.18363.1' }
+	@{ OS = 'Windows 10'; Version = '1903'; Build = '10.0.18362.1' }
+	@{ OS = 'Windows 10'; Version = '1809'; Build = '10.0.17763.1' }
+	@{ OS = 'Windows 10'; Version = '1803'; Build = '10.0.17134.1' }
+	@{ OS = 'Windows 10'; Version = '1709'; Build = '10.0.16299.15' }
+	@{ OS = 'Windows 10'; Version = '1703'; Build = '10.0.15063.0' }
+	@{ OS = 'Windows 10'; Version = '1607'; Build = '10.0.14393.0' }
+)
 
 function Get-ScriptDirectory {
 	[OutputType([string])]
@@ -1150,7 +1173,7 @@ function Show-MainForm_psf
 						$_.SiteCode -eq ($SCCMWMI.Name).TrimStart("SMS:")
 					} | Select-Object -ExpandProperty Machine
 					
-					if ($SCCMWMI.CurrentManagementPoint -ne $null) {
+					if ($null -ne $SCCMWMI.CurrentManagementPoint) {
 						global:Write-LogEntry -Value "======== ConfigMgr Site Discovery ========" -Severity 1
 						if (-not ([string]::IsNullOrEmpty($SMSProvider))) {
 							$SiteServerInput.Text = $SMSProvider
@@ -1221,7 +1244,7 @@ function Show-MainForm_psf
 				global:Write-LogEntry -Value "Mode: Silent running switch enabled" -Severity 2 -SkipGuiLog $true
 				$ErrorActionPreference = "Stop"
 				Write-Host "=== MSEndpointMgr Download Automation Tool - Silent Running ==="
-				If (($ScriptRelease -ne $null) -and ($ScriptRelease -lt $NewRelease) -and $UpdateCheck) {
+				If (($null -ne $ScriptRelease) -and ($ScriptRelease -lt $NewRelease) -and $UpdateCheck) {
 					global:Write-LogEntry -Value "Update Alert: Newer Version Available - $NewRelease" -Severity 2 -SkipGuiLog $true
 				}
 				$MainForm.WindowState = 'Minimized'
@@ -1235,7 +1258,7 @@ function Show-MainForm_psf
 				$MainForm.WindowState = 'Normal'
 				If ($UpdateCheck){
 					$ReleaseNotesText.Text = (Invoke-WebRequest -Uri $ReleaseNotesURL -UseBasicParsing).Content
-					If (($ScriptRelease -ne $null) -and ($ScriptRelease -lt $NewRelease)) {
+					If (($null -ne $ScriptRelease) -and ($ScriptRelease -lt $NewRelease)) {
 						global:Write-LogEntry -Value "Update Alert: Newer Version Available - $NewRelease" -Severity 2 -SkipGuiLog $true
 						global:Write-LogEntry -Value "Update Alert: Opening New Version Form" -Severity 2 -SkipGuiLog $true
 						Set-UpdateNotice
@@ -7512,25 +7535,12 @@ AABJRU5ErkJgggs='))
 	$OSComboBox.Font = [System.Drawing.Font]::new('Segoe UI', '10')
 	$OSComboBox.ForeColor = [System.Drawing.Color]::Black 
 	$OSComboBox.FormattingEnabled = $True
-	[void]$OSComboBox.Items.Add('Windows 11 25H2')
-	[void]$OSComboBox.Items.Add('Windows 11 24H2')
-	[void]$OSComboBox.Items.Add('Windows 11 23H2')
-	[void]$OSComboBox.Items.Add('Windows 11 22H2')
-	[void]$OSComboBox.Items.Add('Windows 11 21H2')
-	[void]$OSComboBox.Items.Add('Windows 11')
-	[void]$OSComboBox.Items.Add('Windows 10 22H2')
-	[void]$OSComboBox.Items.Add('Windows 10 21H2')
-	[void]$OSComboBox.Items.Add('Windows 10 21H1')
-	[void]$OSComboBox.Items.Add('Windows 10 20H2')
-	[void]$OSComboBox.Items.Add('Windows 10 2004')
-	[void]$OSComboBox.Items.Add('Windows 10 1909')
-	[void]$OSComboBox.Items.Add('Windows 10 1903')
-	[void]$OSComboBox.Items.Add('Windows 10 1809')
-	[void]$OSComboBox.Items.Add('Windows 10 1803')
-	[void]$OSComboBox.Items.Add('Windows 10 1709')
-	[void]$OSComboBox.Items.Add('Windows 10 1703')
-	[void]$OSComboBox.Items.Add('Windows 10 1607')
-	[void]$OSComboBox.Items.Add('Windows 10')
+	foreach ($OSName in ($global:WindowsVersions | ForEach-Object { $_.OS } | Select-Object -Unique)) {
+		foreach ($WinVer in ($global:WindowsVersions | Where-Object { $_.OS -eq $OSName })) {
+			[void]$OSComboBox.Items.Add("$($WinVer.OS) $($WinVer.Version)")
+		}
+		[void]$OSComboBox.Items.Add($OSName)
+	}
 	$OSComboBox.Location = New-Object System.Drawing.Point(22, 64)
 	$OSComboBox.Margin = '4, 3, 4, 3'
 	$OSComboBox.Name = 'OSComboBox'
@@ -9578,8 +9588,9 @@ Note: Please ensure that you have the Configuration Manager Console installed an
 	$FallbackOSCombo.DropDownStyle = 'DropDownList'
 	$FallbackOSCombo.Font = [System.Drawing.Font]::new('Segoe UI Semibold', '9', [System.Drawing.FontStyle]'Bold')
 	$FallbackOSCombo.FormattingEnabled = $True
-	[void]$FallbackOSCombo.Items.Add('Windows 11')
-	[void]$FallbackOSCombo.Items.Add('Windows 10')
+	foreach ($OSName in ($global:WindowsVersions | ForEach-Object { $_.OS } | Select-Object -Unique)) {
+		[void]$FallbackOSCombo.Items.Add($OSName)
+	}
 	$FallbackOSCombo.Location = New-Object System.Drawing.Point(597, 70)
 	$FallbackOSCombo.Margin = '4, 3, 4, 3'
 	$FallbackOSCombo.Name = 'FallbackOSCombo'
@@ -10172,23 +10183,14 @@ aHlkaHlkaHlkaHlkaHlkaHlkaHlkaHlkaFnms68WxfyoJ3KVKAAAAABJRU5ErkJgggs='))
 	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Production')
 	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Pilot')
 	[void]$ConfigMgrPkgActionCombo.Items.Add('Mark as Retired')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 11 25H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 11 24H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 11 23H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 11 22H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 11')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 22H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 21H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 21H1')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 20H2')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 2004')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1909')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1903')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1809')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1803')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1709')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1703')
-	[void]$ConfigMgrPkgActionCombo.Items.Add('Move to Windows 10 1607')
+	foreach ($OSName in ($global:WindowsVersions | ForEach-Object { $_.OS } | Select-Object -Unique)) {
+		foreach ($WinVer in ($global:WindowsVersions | Where-Object { $_.OS -eq $OSName })) {
+			[void]$ConfigMgrPkgActionCombo.Items.Add("Move to $($WinVer.OS) $($WinVer.Version)")
+		}
+		if ($OSName -eq 'Windows 11') {
+			[void]$ConfigMgrPkgActionCombo.Items.Add("Move to $OSName")
+		}
+	}
 	$ConfigMgrPkgActionCombo.Location = New-Object System.Drawing.Point(848, 444)
 	$ConfigMgrPkgActionCombo.Name = 'ConfigMgrPkgActionCombo'
 	$ConfigMgrPkgActionCombo.Size = New-Object System.Drawing.Size(278, 23)
@@ -13329,23 +13331,9 @@ AABJRU5ErkJgggs='))
 	$OperatingSystem.DefaultCellStyle = $System_Windows_Forms_DataGridViewCellStyle_25
 	$OperatingSystem.DisplayStyle = 'ComboBox'
 	$OperatingSystem.HeaderText = 'Operating System'
-	[void]$OperatingSystem.Items.Add('Windows 11 25H2')
-	[void]$OperatingSystem.Items.Add('Windows 11 24H2')
-	[void]$OperatingSystem.Items.Add('Windows 11 23H2')
-	[void]$OperatingSystem.Items.Add('Windows 11 22H2')
-	[void]$OperatingSystem.Items.Add('Windows 11 21H2')
-	[void]$OperatingSystem.Items.Add('Windows 10 22H2')
-	[void]$OperatingSystem.Items.Add('Windows 10 21H2')
-	[void]$OperatingSystem.Items.Add('Windows 10 21H1')
-	[void]$OperatingSystem.Items.Add('Windows 10 20H2')
-	[void]$OperatingSystem.Items.Add('Windows 10 2004')
-	[void]$OperatingSystem.Items.Add('Windows 10 1909')
-	[void]$OperatingSystem.Items.Add('Windows 10 1903')
-	[void]$OperatingSystem.Items.Add('Windows 10 1809')
-	[void]$OperatingSystem.Items.Add('Windows 10 1803')
-	[void]$OperatingSystem.Items.Add('Windows 10 1709')
-	[void]$OperatingSystem.Items.Add('Windows 10 1703')
-	[void]$OperatingSystem.Items.Add('Windows 10 1607')
+	foreach ($WinVer in $global:WindowsVersions) {
+		[void]$OperatingSystem.Items.Add("$($WinVer.OS) $($WinVer.Version)")
+	}
 	[void]$OperatingSystem.Items.Add('Windows 10')
 	$OperatingSystem.Name = 'OperatingSystem'
 	$OperatingSystem.Width = 125
@@ -13532,26 +13520,25 @@ AABJRU5ErkJgggs='))
 	# Azure Variables
 	New-Variable -Name "Susbscriptions" -Value $null -Scope global
 	
-	# Windows Version Hash Table
-	$WindowsBuildHashTable = @{
-		'Win11-25H2' = "10.0.26200"
-		'Win11-24H2' = "10.0.26100"
-		'Win11-23H2' = "10.0.22631"
-		'Win11-22H2' = "10.0.22621"
-		'Win11-21H2' = "10.0.22000"
-		'22H2'	     = "10.0.19045.1"
-		'21H2'	     = "10.0.19044.1"
-		'21H1'	     = "10.0.19043.1"
-		'20H2'	     = "10.0.19042.1"
-		'2009'	     = "10.0.19042.1"
-		'2004'	     = "10.0.19041.1"
-		'1909'	     = "10.0.18363.1"
-		'1903'	     = "10.0.18362.1"
-		'1809'	     = "10.0.17763.1"
-		'1803'	     = "10.0.17134.1"
-		'1709'	     = "10.0.16299.15"
-		'1703'	     = "10.0.15063.0"
-		'1607'	     = "10.0.14393.0"
+	# Windows Version Hash Table (built from $global:WindowsVersions)
+	$WindowsBuildHashTable = @{}
+	foreach ($WinVer in $global:WindowsVersions) {
+		$HashKey = if ($WinVer.OS -eq 'Windows 11') {
+			"Win11-$($WinVer.Version)"
+		} else {
+			$WinVer.Version
+		}
+		$WindowsBuildHashTable[$HashKey] = $WinVer.Build
+		if ($WinVer.Aliases) {
+			foreach ($Alias in $WinVer.Aliases) {
+				$AliasKey = if ($WinVer.OS -eq 'Windows 11') {
+					"Win11-$Alias"
+				} else {
+					$Alias
+				}
+				$WindowsBuildHashTable[$AliasKey] = $WinVer.Build
+			}
+		}
 	}
 	
 	if (Test-Path -Path $(Join-Path (Get-Location) -ChildPath "Images\Check.png")) {
@@ -15004,49 +14991,27 @@ AABJRU5ErkJgggs='))
 			global:Write-LogEntry -Value "- OS pre build strip is $DisplayVersion" -Severity 1
 			global:Write-LogEntry -Value "- Model is $Model" -Severity 1
 			if ($global:SkuValue -ne $null) {
-				# Windows Build Driver Switch
-				switch -Wildcard ($DisplayVersion) {
-					"*22H2"	{
-						$OSVersion = "10.0.2009"
+				# Windows Build Driver Lookup (built from $global:WindowsVersions)
+				$MatchedWinVer = $global:WindowsVersions | Where-Object {
+					$_.OS -eq 'Windows 10' -and $DisplayVersion -like "*$($_.Version)"
+				} | Select-Object -First 1
+				if ($null -ne $MatchedWinVer) {
+					$OSVersion = if ($MatchedWinVer.HPVersion) {
+						$MatchedWinVer.HPVersion
+					} else {
+						"10.0.$($MatchedWinVer.Version)"
 					}
-					"*21H1"	{
-						$OSVersion = "10.0.2009"
-					}
-					"*20H2"	{
-						$OSVersion = "10.0.2009"
-					}
-					"*2004"	{
-						$OSVersion = "10.0.2004"
-					}
-					"*1909"	{
-						$OSVersion = "10.0.1909"
-					}
-					"*1903"	{
-						$OSVersion = "10.0.1903"
-					}
-					"*1809"	{
-						$OSVersion = "10.0.1809"
-					}
-					"*1803"	{
-						$OSVersion = "10.0.1803"
-					}
-					"*1709"	{
-						$OSVersion = "10.0.1709"
-					}
-					"*1703" {
-						$OSVersion = "10.0.1703"
-					}
-					"*1607" {
-						$OSVersion = "10.0.1607"
-					}
-					"*10" {
-						$OSVersion = "10.0.1511"
-					}
-					"8.1" {
-						$OSVersion = "6.3"
-					}
-					"*7" {
-						$OSVersion = "6.1"
+				} else {
+					switch -Wildcard ($DisplayVersion) {
+						"*10" {
+							$OSVersion = "10.0.1511"
+						}
+						"8.1" {
+							$OSVersion = "6.3"
+						}
+						"*7" {
+							$OSVersion = "6.1"
+						}
 					}
 				}
 				global:Write-LogEntry -Value "- SystemID is $SKUValue" -Severity 1
@@ -16612,7 +16577,7 @@ AABJRU5ErkJgggs='))
 		}
 		
 		# Validate OS Selection
-		if (($OSComboBox).Text -ne $null) {
+		if ($null -ne ($OSComboBox).Text) {
 			$WindowsVersion = (($OSComboBox).Text).Split(" ")[1]
 		} else {
 			global:Write-ErrorOutput -Message "[Error] - Operating System not specified" -Severity 3
@@ -16620,7 +16585,7 @@ AABJRU5ErkJgggs='))
 		}
 		
 		# Validate OS Architecture Selection
-		if (($ArchitectureComboxBox).Text -ne $null) {
+		if ($null -ne ($ArchitectureComboxBox).Text) {
 			switch -wildcard ($ArchitectureComboxBox.Text) {
 				"*32*" {
 					$Architecture = "x86"
@@ -17382,7 +17347,7 @@ AABJRU5ErkJgggs='))
 								global:Write-LogEntry -Value "- Using Get-SoftpaqList for SKU: $(($global:SkuValue).Split(",") | Select-Object -First 1) - OS: $OSNameShort - Build: $OSVersion" -Severity 1
 								$HPBIOSDownload = Get-SoftpaqList -Category BIOS -Platform $(($global:SkuValue).Split(",") | Select-Object -First 1) -Os $OSNameShort -OsVer $OSVersion | Sort-Object Version -Descending | Select-Object -First 1
 								if ($HPBIOSDownload.URL -ne $null) {
-									$BIOSDownload = $UrlPrefix + "://" + $($HPBIOSDownload.URL)
+									$BIOSDownload = $UrlPrefix + "://" + ($HPBIOSDownload.URL -replace '^https?://', '')
 									#$BIOSVer = $HPBIOSDownload.Version.Trim()
 									$BIOSVer = (($HPBIOSDownload.Version.Trim() -split '\.') | ForEach-Object { $_.PadLeft(2, '0') }) -join '.'
 									$BIOSVerDir = $BIOSVer -replace '\.', '-'
@@ -18516,7 +18481,7 @@ AABJRU5ErkJgggs='))
 	}
 	
 	function Update-MakeModelList {
-		if (($PackageTypeCombo.Text -ne $null) -and ($DeploymentStateCombo.Text -ne $null)) {
+		if (($null -ne $PackageTypeCombo.Text) -and ($null -ne $DeploymentStateCombo.Text)) {
 			try {
 				$PackageUpdateNotice.text = "Updating package list.."
 				$PackageUpdatePanel.visible = $true
@@ -18561,6 +18526,9 @@ AABJRU5ErkJgggs='))
 					$PackageType = "BIOS Update"
 				}
 			}
+			$Win10Version = $null
+			$Win11Version = $null
+			$State = $null
 			switch -wildcard ($ConfigMgrPkgActionCombo.text) {
 				"*Production*" {
 					$PackagePrefix = "$PackageType "
@@ -18574,59 +18542,23 @@ AABJRU5ErkJgggs='))
 					$PackagePrefix = "$PackageType Retired "
 					$State = "retired"
 				}
-				"*Windows 11 25H2*"{
-					$Win11Version = "25H2"
-				}
-				"*Windows 11 24H2*"{
-					$Win11Version = "24H2"
-				}
-				"*Windows 11 23H2*"{
-					$Win11Version = "23H2"
-				}
-				"*Windows 11 22H2*"{
-					$Win11Version = "22H2"
-				}
-				"*Windows 11 21H2*"{
-					$Win11Version = "21H2"
-				}
-				"*Windows 10 22H2*"{
-					$Win10Version = "22H2"
-				}
-				"*Windows 10 21H2*"{
-					$Win10Version = "21H2"
-				}
-				"*Windows 10 21H1*"{
-					$Win10Version = "21H1"
-				}
-				"*Windows 10 20H2*"{
-					$Win10Version = "20H2"
-				}
-				"*Windows 10 2009*"{
-					$Win10Version = "2009"
-				}
-				"*Windows 10 2004*"{
-					$Win10Version = "2004"
-				}
-				"*Windows 10 1909*"{
-					$Win10Version = "1909"
-				}
-				"*Windows 10 1903*"{
-					$Win10Version = "1903"
-				}
-				"*Windows 10 1809*"{
-					$Win10Version = "1809"
-				}
-				"*Windows 10 1803*"{
-					$Win10Version = "1803"
-				}
-				"*Windows 10 1709"{
-					$Win10Version = "1709"
-				}
-				"*Windows 10 1703*"{
-					$Win10Version = "1703"
-				}
-				"*Windows 10 1611*"{
-					$Win10Version = "1611"
+				default {
+					foreach ($WinVer in $global:WindowsVersions) {
+						if ($ConfigMgrPkgActionCombo.text -like "*$($WinVer.OS) $($WinVer.Version)*") {
+							if ($WinVer.OS -eq 'Windows 11') {
+								$Win11Version = $WinVer.Version
+							} elseif ($WinVer.OS -eq 'Windows 10') {
+								$Win10Version = $WinVer.Version
+							}
+							break
+						}
+					}
+					if ([string]::IsNullOrEmpty($Win10Version) -and $ConfigMgrPkgActionCombo.text -like "*Windows 10 2009*") {
+						$Win10Version = "2009"
+					}
+					if ([string]::IsNullOrEmpty($Win10Version) -and $ConfigMgrPkgActionCombo.text -like "*Windows 10 1611*") {
+						$Win10Version = "1611"
+					}
 				}
 			}
 			Set-Location -Path ($SiteCodeText.Text + ":")
@@ -18651,31 +18583,30 @@ AABJRU5ErkJgggs='))
 								if ($($PackageGrid.Rows[$Row].Cells[1].Value) -match "Windows 10" -and $($ConfigMgrPkgActionCombo.Text) -match "Windows 11") {
 									global:Write-LogEntry -Value "- Moving driver packages between Windows 10 and Windows 11 is not recommened. Skipping renaming operation for $($PackageGrid.Rows[$Row].Cells[1].Value)" -Severity 2
 								} else {
+									$TargetOS = $null
+									$TargetVersion = $null
 									if ($($PackageGrid.Rows[$Row].Cells[1].Value) -match "Windows 10") {
-										foreach ($WinVersion in $($WindowsBuildHashTable.Keys | Where-Object {
-													$_ -notmatch "Win11"
-												})) {
-											if ($CurrentPkgName -match $WinVersion) {
-												global:Write-LogEntry -Value "- Found updated Windows build information in Windows hashtable - $Win10Version" -Severity 1
-												global:Write-LogEntry -Value "- Replacing $WinVersion with $Win10Version " -Severity 1
-												$NewPackageName = $CurrentPkgName.Replace($WinVersion, $Win10Version)
-											}
-										}
-										if ([string]::IsNullOrEmpty($NewPackageName)) {
-											$NewPackageName = $CurrentPkgName.Replace("Windows 10", "Windows 10 $Win10Version")
-										}
+										$TargetOS = "Windows 10"
+										$TargetVersion = $Win10Version
 									} elseif ($($PackageGrid.Rows[$Row].Cells[1].Value) -match "Windows 11") {
-										foreach ($WinVersion in $($WindowsBuildHashTable.Keys | Where-Object {
-													$_ -match "Win11"
-												})) {
+										$TargetOS = "Windows 11"
+										$TargetVersion = $Win11Version
+									}
+									if (-not ([string]::IsNullOrEmpty($TargetOS)) -and -not ([string]::IsNullOrEmpty($TargetVersion))) {
+										$KnownVersions = @($global:WindowsVersions | Where-Object { $_.OS -eq $TargetOS } | ForEach-Object {
+												$_.Version
+												if ($_.Aliases) { $_.Aliases }
+											})
+										foreach ($WinVersion in $KnownVersions) {
 											if ($CurrentPkgName -match $WinVersion) {
-												global:Write-LogEntry -Value "- Found updated Windows build information in Windows hashtable - $Win11Version" -Severity 1
-												global:Write-LogEntry -Value "- Replacing $WinVersion with $Win11Version " -Severity 1
-												$NewPackageName = $CurrentPkgName.Replace($WinVersion, $Win11Version)
+												global:Write-LogEntry -Value "- Found updated Windows build information in Windows hashtable - $TargetVersion" -Severity 1
+												global:Write-LogEntry -Value "- Replacing $WinVersion with $TargetVersion " -Severity 1
+												$NewPackageName = $CurrentPkgName.Replace($WinVersion, $TargetVersion)
+												break
 											}
 										}
 										if ([string]::IsNullOrEmpty($NewPackageName)) {
-											$NewPackageName = $CurrentPkgName.Replace("Windows 11", "Windows 11 $Win11Version")
+											$NewPackageName = $CurrentPkgName.Replace($TargetOS, "$TargetOS $TargetVersion")
 										}
 									}
 								}
@@ -20378,7 +20309,7 @@ AABJRU5ErkJgggs='))
 			}
 			
 			# Obtain HP baseboard value for filtering
-			if ($global:HPModelSoftPaqs -eq $null) {
+			if ($null -eq $global:HPModelSoftPaqs) {
 				[xml]$global:HPModelXML = Get-Content -Path $(Join-Path -Path $global:TempDirectory -ChildPath $HPXMLFile) -Raw
 				# Set XML Object
 				$global:HPModelXML.GetType().FullName
